@@ -1,0 +1,29 @@
+model_name: vinai/phobert-base-v2
+model_revision: 86cd7fd4c148980922ac11a2cf5e257f2ba639e1
+model_cache: outputs/models/huggingface
+word_segmenter_dir: outputs/models/vncorenlp
+data_dir: data/interim/vifactcheck/m1
+m0_data_dir: data/interim/vifactcheck/m0
+output_dir: outputs/m1
+protocol_status: development_selecting_learning_rate
+scope: within_context
+pooling: weighted_probabilities
+max_length: 256
+claim_max_tokens: 96
+seeds: [13, 42, 2026]
+# Reranker phase
+reranker_top_k: 20
+reranker_epochs: 3
+# Verifier phase
+verifier_top_k: 5
+warmup_epochs: 3
+continuation_epochs: 2
+# General settings
+learning_rate: 0.00002
+weight_decay: 0.01
+warmup_ratio: 0.06
+batch_size: 2
+gradient_accumulation_steps: 8
+max_grad_norm: 1.0
+device: auto
+cpu_threads: 4
