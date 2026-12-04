@@ -1,76 +1,73 @@
-# Vietnamese Fact-Checking System
+# ViFactCheck — các phiên bản và kết quả thí nghiệm
 
-Research code for evidence-based Vietnamese fact-checking.
 
-The repository includes the ViFactCheck paper reproduction (PLM/LLM classifiers
-and BM25/SBERT/hybrid retrieval), the M0 within-context baseline, and a separate
-corpus BM25 experiment. See [the code organization guide](docs/code_organization.md)
-for their entry points, data formats, and dependency requirements.
+## Bố cục thống nhất
 
-## Quick start
+Code đang phát triển được kế thừa từ `feat/p100-backbone-benchmark` tại commit
+`3966dc4`, tiếp nối `release/v2` và dòng phát triển từ Rush.
 
-1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/).
-2. Run `bash scripts/setup.sh`.
-3. Activate the virtual environment:
-   - On macOS/Linux: `source .venv/bin/activate`
-   - On Windows: `.venv\Scripts\activate`
-4. Run tests to verify the setup: `pytest`
+| Thư mục | Vai trò |
+|---|---|
+| `src/vifactcheck/`, `scripts/`, `tests/` | Pipeline hiện tại và công cụ chạy/kiểm tra |
+| [versions/](versions/README.md) | Bốn snapshot code lịch sử, môi trường, hướng dẫn và commit gốc |
+| [reports/experiments/](reports/README.md) | Kết quả pilot, listwise một seed, v2 ba seed và benchmark mBERT |
+| `reports/diagnostics/` | Phân tích hội tụ; phân biệt với kết quả training mới |
+| `docs/` | Protocol và hướng dẫn cho code hiện tại |
+| `data/`, `.cache/`, `runs/` | Dữ liệu, model tải về và output cục bộ; không đưa vào Git |
 
-*(Note: When you are done working, you can exit the virtual environment by running `deactivate`)*
+Xem [bảng phiên bản–kết quả](versions/README.md) để chọn đúng code cho từng đợt
+chạy. Các thư mục `rush/` hoặc `research/` còn tồn tại cục bộ có thể là dữ liệu/cache
+của checkout cũ; không tự xóa hay dùng làm source chính.
 
-## ViFactCheck data pipeline
+Repo này có **một pipeline chính** tại [`src/vifactcheck/`](src/vifactcheck/): BM25 chọn câu trong bài báo, PhoBERT rerank tối đa 20 câu thành 5 câu, rồi verifier dự đoán `SUPPORTED`, `REFUTED` hoặc `NOT_ENOUGH_INFO`. Các cấu hình M0, M1, A1, M2, A2 và protocol v2 được giải thích trong [hướng dẫn thí nghiệm](docs/protocol/v2.md).
 
-Download, normalize, validate, and publish the official ViFactCheck splits:
+## Kết quả hiện có
 
-```bash
-bash scripts/download_vifactcheck.sh
-bash scripts/preprocess_vifactcheck.sh
-pytest
+Thí nghiệm **Listwise v2 ba seed** đã hoàn tất trên 5.062 train, 723 dev và 1.447 test claim. M2 đạt **0.7066 ± 0.0057 test Macro-F1** (trung bình ± sample SD trên seeds 42, 13, 2026). Learning rate `1e-5` và evidence lambda `0.1` được chọn trên seed 42/dev trước khi đánh giá test. Đọc [báo cáo đầy đủ](reports/experiments/listwise-best5-v2-three-seeds-20261112/REPORT.md), [bảng kết quả](reports/experiments/listwise-best5-v2-three-seeds-20261112/results.csv) và [trạng thái checkpoint](reports/MODELS.md).
+
+[Pilot 900 claim](reports/experiments/pilot-900-seed42/) và [full-data một seed tháng 10](reports/experiments/listwise-seed42/) là kết quả lịch sử, dùng protocol khác. Để bắt đầu từ khái niệm verdict, retrieval, loss, seed và metrics, đọc [hướng dẫn tiếng Việt](docs/guides/learning_guide_vi.md).
+
+## Công việc tiếp theo: hội tụ và nhiều backbone
+
+- [Audit loss/dev hiện có](reports/diagnostics/convergence-20261117/REPORT.md): train objective còn giảm; chưa đủ bằng chứng hội tụ sau năm epoch.
+- [Kế hoạch hội tụ 15 epoch trên laptop hoặc P100](docs/protocol/convergence.md): lệnh Windows/Linux, điều kiện khởi chạy, train/dev loss tách thành phần, giữ best/last và resume; không đọc test.
+- [Hướng dẫn teammate so sánh baseline với M2 theo backbone](docs/guides/backbone-benchmark.md) và [setup Conda/P100](docs/guides/server-conda.md).
+
+Các công cụ chuẩn bị này dựa trên `release/v2`. Cập nhật 17/11/2026: run 15 epoch chưa khởi chạy; laptop đang chờ ổ output đạt ít nhất 35 GiB trống và P100 vẫn cần smoke trên server. Giữ toàn bộ checkpoint cũ. Classifier baseline độc lập và adapter tổng quát cho các backbone mới là bước triển khai kế tiếp, chưa phải chức năng đã hoàn tất của CLI. Giữ study năm epoch đã công bố riêng với pilot dài hơn và khóa protocol benchmark sau pilot.
+
+## Cấu trúc
+
+| Nơi | Nội dung |
+|---|---|
+| `src/vifactcheck/` | Source chính của pipeline v2 |
+| `scripts/` | Setup và launcher Windows cho v2 |
+| `tests/` | Kiểm tra cho code chính |
+| `docs/protocol/` | Giao thức, cách chạy và bằng chứng validation |
+| `docs/research/` | Ghi chú paper phục vụ báo cáo |
+| `docs/guides/` | Hướng dẫn đọc dự án, thuật ngữ và quy trình viết báo |
+| `docs/validation/` | Bằng chứng kiểm tra và provenance của v2 |
+| `reports/` | Proposal, slide và báo cáo kết quả |
+
+Source của run ba seed được ghi ở commit `baa0bdc`; bản `release/v2` tại `2045e64` giữ nguyên 15 file Python của run. Nhánh công việc mới bổ sung observer/lịch LR tùy chọn trong `training.py` và module hội tụ riêng; source hiện tại không còn là snapshot nguyên byte của run cũ. Snapshot thực thi được giữ trong ZIP công bố, không sửa các báo cáo gốc. Bản công bố kết quả gốc là commit `0af01fd` và tag `listwise-v2-three-seeds-20261112`. Report và metadata nằm trong Git; ZIP phát hành có thêm predictions và source snapshot. Checkpoint weights và dataset không nằm trong Git/ZIP; M2 seed 13 được chia sẻ riêng tại [Release](https://github.com/ngpnduy/vi-factcheck-system/releases/tag/listwise-v2-three-seeds-20261112), cần quyền đọc repo private.
+
+## Chạy trên Windows GPU
+
+Yêu cầu Python 3.10+, Java, GPU CUDA phù hợp và đủ dung lượng checkpoint. Các lệnh chạy từ **gốc repo**:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
+.\.venv\Scripts\python.exe -m vifactcheck prepare
+.\.venv\Scripts\python.exe -m vifactcheck smoke --models M0 M1 A1 M2 A2 --reranker-architecture listwise --output runs\smoke-listwise-v2
+powershell -ExecutionPolicy Bypass -File scripts\start_listwise_v2.ps1 -CheckOnly
+powershell -ExecutionPolicy Bypass -File scripts\start_listwise_v2.ps1
 ```
 
-Raw source files are written to `data/raw/vifactcheck/`; normalized intermediate
-files to `data/interim/vifactcheck/`; and the validated public artifacts to
-`data/processed/vifactcheck/`. The dataset files are intentionally ignored by Git.
+Launcher của nhánh release dùng `%LOCALAPPDATA%\ViFactCheck\full-five-listwise-best5-v2` và `runs\full-five-listwise-best5-v2` cho **run mới**. Run đã công bố dùng đường dẫn ghi trong metadata trên máy thí nghiệm. Có thể truyền `-DataDirectory`, `-ModelDirectory`, `-SegmenterDirectory`, `-OutputDirectory` và `-StatusDirectory`. [Chi tiết protocol và resume](docs/protocol/v2.md).
 
-The private internal test set is frozen only after adjudication;
-the procedure is in `docs/internal_testset_guideline.md`.
+Để dự đoán bằng checkpoint đã có:
 
-The environment is locked in `uv.lock`; do not edit that file manually.
-
-## M0: within-context BM25 + PhoBERT
-
-See [the M0 guide](docs/m0.md) for the protocol, configuration, artifacts, and
-current experiment status. M0 retrieves sentences only from each claim's own
-context and averages the verifier's per-sentence probabilities.
-
-```bash
-bash scripts/setup_m0.sh             # Download pinned public models; requires Java 11+
-bash scripts/run_m0.sh prepare       # Prepare train and validation
-bash scripts/run_m0.sh train --smoke # Small technical check, not a research score
-bash scripts/run_m0.sh train --seed 42
+```powershell
+.\.venv\Scripts\python.exe -m vifactcheck predict --checkpoint '<duong-dan-checkpoint>' --input examples\claim.json --output runs\prediction.json
 ```
 
-Training uses the existing baseline dependency group. Full runs select checkpoints
-on validation only. The current learning rate is provisional pending M1 selection;
-official three-seed test results have not yet been produced.
-
-## ViFactCheck paper reproduction
-
-After the common setup and data preparation above:
-
-```bash
-bash scripts/train_plm.sh --model-name vinai/phobert-base --input-mode gold_evidence
-```
-
-Generate predictions with the PLM inference module, then evaluate them with
-`scripts/eval_plm.sh`; see the [complete workflow](docs/code_organization.md). Paper sentence-retrieval
-evaluation uses NLTK; download its tokenizer resources explicitly before running:
-
-```bash
-.venv/bin/python -m nltk.downloader punkt_tab
-PYTHONPATH=src .venv/bin/python -m factcheck.retrieval.eval_bm25 \
-  --gold data/processed/vifactcheck/validation.jsonl
-```
-
-LLM training/inference additionally require a compatible Unsloth/TRL GPU
-environment; those optional dependencies are not included in the shared lockfile.
+Run An đang huấn luyện cần tiếp tục trên checkout và launcher cũ, với checkpoint/data/config/output path đã ghi nhận. Các file Python được chuyển **nguyên byte**, nhưng đường dẫn package và launcher ở nhánh release khác; dùng nhánh này cho lần chạy mới sau khi run cũ hoàn tất.

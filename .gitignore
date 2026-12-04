@@ -1,31 +1,32 @@
-# Python and uv
+# Python and local environments
 .venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
 .ruff_cache/
+*.egg-info/
+build/
+dist/
 
-# Secrets and local environment
+# Local secrets and downloaded assets
 .env
+.cache/
+data/
+runs/
+outputs/
+# Runtime leftovers from the pre-release layout; source now lives under src/.
+/research/
+/exports/
+*.log
 
-# OS/editor files
+# Editor and OS files
 .DS_Store
 .vscode/
 .idea/
 
-# Large or generated data and experiment artifacts
-data/raw/
-data/interim/
-data/processed/
-data/internal/*
-!data/internal/README.md
-!data/internal/adjudicated/
-data/internal/adjudicated/*
-!data/internal/adjudicated/README.md
-outputs/
-
-# Keep directory documentation and small, versioned test fixtures.
-!data/**/README.md
-!tests/fixtures/
-
-docs/code_learning_notes.md
+# Model weights and downloadable result archives
+*.pt
+*.pth
+*.safetensors
+*.bin
+*.zip
