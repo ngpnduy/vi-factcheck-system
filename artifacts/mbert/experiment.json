@@ -1,0 +1,6 @@
+{
+  "study": "ViFactCheck mBERT M0/M2 checkpoint evaluation on the official test split",
+  "inference_source_commit": "dc5879042b89508ae1c9bc58bf14fcce684630b0",
+  "dataset_revision": "2df623632299a3459ad95feeff9ac67d7205a42a",
+  "prepared_test_sha256": "470cdcfffe0ce0275eac2c7a1aabc20d9b9217bff1110392b68b968e62cde96a"
+}

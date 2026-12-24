@@ -2,8 +2,8 @@ import pytest
 import torch
 
 from vifactcheck.config import TrainConfig
-from vifactcheck.metrics import classification_metrics, retrieval_metrics
-from vifactcheck.model import VerificationSystem, aggregate, evidence_loss, stable_topk
+from vifactcheck.evaluation.metrics import classification_metrics, retrieval_metrics
+from vifactcheck.verification.model import VerificationSystem, aggregate, evidence_loss, stable_topk
 
 
 def test_baseline_prediction_without_evidence_sentences(monkeypatch):
@@ -18,7 +18,7 @@ def test_baseline_prediction_without_evidence_sentences(monkeypatch):
         def inputs(self, claim, context, device):
             return {}, {"pair_tokens": 5}
 
-    monkeypatch.setattr("vifactcheck.model.PairEncoder", StubVerifier)
+    monkeypatch.setattr("vifactcheck.verification.model.PairEncoder", StubVerifier)
     config = TrainConfig(backbone="mbert", device="cpu")
     system = VerificationSystem(config, "BASELINE", tokenizer=StubTokenizer())
     prediction = system.prediction({"id": "claim-1", "claim": "claim", "context": "article"})
@@ -53,7 +53,9 @@ def test_balanced_evidence_loss_and_nei():
     row = {"label": 1, "alignment": {"status": "valid", "gold_sentence_ids": [0]}}
     scores = torch.tensor([0.0, 1.0, 2.0], requires_grad=True)
     loss = evidence_loss(scores, row, [0, 1, 2])
-    expected = 0.5 * (torch.nn.functional.softplus(-scores[0]) + torch.nn.functional.softplus(scores[1:]).mean())
+    expected = 0.5 * (
+        torch.nn.functional.softplus(-scores[0]) + torch.nn.functional.softplus(scores[1:]).mean()
+    )
     assert torch.allclose(loss, expected)
     loss.backward()
     assert (scores.grad != 0).all()

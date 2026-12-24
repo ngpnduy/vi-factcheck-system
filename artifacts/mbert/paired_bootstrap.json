@@ -1,0 +1,25 @@
+{
+  "seed42:M2-M0": {
+    "iterations": 2000,
+    "bootstrap_seed": 2026,
+    "claim_count": 1447,
+    "article_count": 758,
+    "method": "paired article-cluster percentile bootstrap; conditional on this training sample and seed",
+    "metrics": {
+      "macro_f1": {
+        "difference": 0.10412795355322557,
+        "ci95": [
+          0.07457177881805939,
+          0.13337279195119944
+        ]
+      },
+      "refuted_f1": {
+        "difference": 0.11267262621053231,
+        "ci95": [
+          0.07172680092813448,
+          0.15424803916582383
+        ]
+      }
+    }
+  }
+}

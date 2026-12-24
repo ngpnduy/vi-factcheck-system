@@ -1,0 +1,37 @@
+name: Tests and result audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Verify stored evaluations
+        run: python scripts/verify_results.py
+      - name: Install the CPU build and project
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install ".[test]"
+      - name: Exercise the installed CLI
+        run: |
+          vifactcheck --help
+          vifactcheck benchmark run --help
+      - name: Run CPU tests
+        run: python -m pytest -q -rs
+      - name: Build wheel
+        run: python -m pip wheel --no-deps . --wheel-dir dist

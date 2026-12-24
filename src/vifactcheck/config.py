@@ -63,10 +63,15 @@ class TrainConfig:
         if min(self.reranker_epochs, self.warmup_epochs, self.continuation_epochs) < 1:
             raise ValueError("Each training phase needs at least one epoch")
         if self.train_per_label is not None and (self.train_per_label < 1 or self.smoke):
-            raise ValueError("A training subset needs a positive per-label count and cannot be smoke")
+            raise ValueError(
+                "A training subset needs a positive per-label count and cannot be smoke"
+            )
         if self.reranker_architecture not in ("pairwise", "listwise"):
             raise ValueError("reranker_architecture must be pairwise or listwise")
-        if min(self.listwise_layers, self.listwise_heads, self.listwise_feedforward) < 1 or not 0 <= self.listwise_dropout < 1:
+        if (
+            min(self.listwise_layers, self.listwise_heads, self.listwise_feedforward) < 1
+            or not 0 <= self.listwise_dropout < 1
+        ):
             raise ValueError("Invalid list-aware attention settings")
 
     def to_dict(self):
@@ -82,5 +87,13 @@ class TrainConfig:
 
 
 def reranker_options(args):
-    names = ("reranker_architecture", "listwise_layers", "listwise_heads", "listwise_feedforward", "listwise_dropout")
-    return {name: getattr(args, name, TrainConfig.__dataclass_fields__[name].default) for name in names}
+    names = (
+        "reranker_architecture",
+        "listwise_layers",
+        "listwise_heads",
+        "listwise_feedforward",
+        "listwise_dropout",
+    )
+    return {
+        name: getattr(args, name, TrainConfig.__dataclass_fields__[name].default) for name in names
+    }

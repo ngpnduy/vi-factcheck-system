@@ -42,3 +42,14 @@ def sha256(path):
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+PACKAGE_ROOT = Path(__file__).resolve().parent
+
+
+def package_hashes():
+    """Fingerprint every source module using portable package-relative paths."""
+    return {
+        path.relative_to(PACKAGE_ROOT).as_posix(): sha256(path)
+        for path in sorted(PACKAGE_ROOT.rglob("*.py"))
+    }

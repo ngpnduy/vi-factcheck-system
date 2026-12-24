@@ -1,11 +1,13 @@
+import shutil
 import unicodedata
 from pathlib import Path
-import shutil
+
 import pytest
 
 from vifactcheck.config import TrainConfig
-from vifactcheck.data import bm25_candidates, has_evidence_supervision, smoke_subset
-from vifactcheck.text import align_evidence, normalize, recover_sentences
+from vifactcheck.data.preparation import has_evidence_supervision
+from vifactcheck.data.text import align_evidence, normalize, recover_sentences
+from vifactcheck.retrieval.bm25 import bm25_candidates
 
 
 def sentences():
@@ -15,9 +17,11 @@ def sentences():
 
 def test_source_offsets_and_segmentation_preserve_numbers_dates_negation():
     raw = "TP. Hồ Chí Minh chưa mở cầu. Giá là 3,5 tỷ. Ngày 20/10/2024."
-    recovered = recover_sentences(raw, ["TP. Hồ_Chí_Minh chưa mở cầu .", "Giá là 3,5 tỷ .", "Ngày 20/10/2024 ."])
+    recovered = recover_sentences(
+        raw, ["TP. Hồ_Chí_Minh chưa mở cầu .", "Giá là 3,5 tỷ .", "Ngày 20/10/2024 ."]
+    )
     assert len(recovered) == 3
-    assert all(raw[s["start"]:s["end"]] == s["text"] for s in recovered)
+    assert all(raw[s["start"] : s["end"]] == s["text"] for s in recovered)
     assert "3,5" in recovered[1]["text"] and "20/10/2024" in recovered[2]["text"]
 
 
@@ -49,9 +53,23 @@ def test_short_article_and_ties():
     assert ids == [0, 1]
 
 
-@pytest.mark.parametrize("label,status,gold,expected", [(0, "valid", [0], True), (1, "valid", [0], True), (2, "valid", [0], False), (0, "unmatched", [], False), (0, "valid", [7], False), (0, "valid", [0, 1], False)])
+@pytest.mark.parametrize(
+    "label,status,gold,expected",
+    [
+        (0, "valid", [0], True),
+        (1, "valid", [0], True),
+        (2, "valid", [0], False),
+        (0, "unmatched", [], False),
+        (0, "valid", [7], False),
+        (0, "valid", [0, 1], False),
+    ],
+)
 def test_supervision_gating(label, status, gold, expected):
-    row = {"label": label, "candidate_ids": [0, 1], "alignment": {"status": status, "gold_sentence_ids": gold}}
+    row = {
+        "label": label,
+        "candidate_ids": [0, 1],
+        "alignment": {"status": status, "gold_sentence_ids": gold},
+    }
     assert has_evidence_supervision(row) is expected
 
 
@@ -67,13 +85,21 @@ def test_invalid_training_limits():
         TrainConfig(max_length=512)
 
 
-@pytest.mark.skipif(not Path(".cache/vncorenlp/VnCoreNLP-1.2.jar").exists() or not shutil.which("java"), reason="Cached VnCoreNLP and Java required; no downloads in tests")
+@pytest.mark.skipif(
+    not Path(".cache/vncorenlp/VnCoreNLP-1.2.jar").exists() or not shutil.which("java"),
+    reason="Cached VnCoreNLP and Java required; no downloads in tests",
+)
 def test_real_vncore_batch_boundaries():
-    from vifactcheck.text import VnCoreSegmenter
-    texts = ["Ông làm việc cùng Lan", "TP. Hồ Chí Minh có 3,5 triệu người. Ngày 20/10/2024 trời mưa.", "Bà Lan chưa đi."]
+    from vifactcheck.data.text import VnCoreSegmenter
+
+    texts = [
+        "Ông làm việc cùng Lan",
+        "TP. Hồ Chí Minh có 3,5 triệu người. Ngày 20/10/2024 trời mưa.",
+        "Bà Lan chưa đi.",
+    ]
     batch = VnCoreSegmenter().segment_many(texts)
     assert len(batch) == 3
     assert len(batch[1]) == 2
     for text, segmented in zip(texts, batch):
         recovered = recover_sentences(text, segmented)
-        assert all(text[s["start"]:s["end"]] == s["text"] for s in recovered)
+        assert all(text[s["start"] : s["end"]] == s["text"] for s in recovered)

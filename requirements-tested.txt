@@ -1,4 +1,4 @@
-# Exact versions used for the validated laptop run.
+# Exact versions used for the original PhoBERT experiment.
 # For the CUDA build: pip install -r requirements-tested.txt --extra-index-url https://download.pytorch.org/whl/cu124
 torch==2.6.0+cu124
 transformers==5.12.1

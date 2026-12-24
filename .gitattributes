@@ -1,9 +1,6 @@
+* text=auto
 *.pdf binary
-*.docx binary
-*.zip binary
-# Published v2 metadata retains original CRLF bytes for hash verification.
-reports/experiments/listwise-best5-v2-three-seeds-20261112/** -text whitespace=cr-at-eol
-
-# Preserve historical source and publication bytes across platforms.
-versions/** -text
-reports/experiments/*/original-publication/** -text
+*.png binary
+artifacts/** -text
+examples/*.json text eol=lf
+*.sbatch text eol=lf
